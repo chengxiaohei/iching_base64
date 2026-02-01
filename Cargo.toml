@@ -9,6 +9,11 @@ repository = "https://github.com/yourusername/iching_base64"
 keywords = ["base64", "iching", "encoding", "hexagram", "chinese"]
 categories = ["encoding", "internationalization"]
 
+[[bin]]
+name = "iching-base64"
+path = "bin/main.rs"
+
 [dependencies]
+clap = { version = "4.5", features = ["derive"] }
 
 [dev-dependencies]
