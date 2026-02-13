@@ -1,4 +1,4 @@
-use iching_base64::{HexagramOrder, PaddingStyle};
+use iching_base64::HexagramOrder;
 use std::fs::File;
 use std::io::{self, Read, Write, BufWriter};
 use std::path::PathBuf;
@@ -14,8 +14,6 @@ pub struct Config {
     pub output: Option<PathBuf>,
     /// 卦序
     pub order: HexagramOrder,
-    /// 填充样式
-    pub padding: PaddingStyle,
 }
 
 impl Config {
@@ -25,7 +23,6 @@ impl Config {
             text: None,
             output: None,
             order: HexagramOrder::default(),
-            padding: PaddingStyle::default(),
         }
     }
 
@@ -46,11 +43,6 @@ impl Config {
 
     pub fn with_order(mut self, order: HexagramOrder) -> Self {
         self.order = order;
-        self
-    }
-
-    pub fn with_padding(mut self, padding: PaddingStyle) -> Self {
-        self.padding = padding;
         self
     }
 }
@@ -107,12 +99,6 @@ pub fn write_text_output(output: &Option<PathBuf>, text: &str) -> io::Result<()>
     write_output(output, text.as_bytes())
 }
 
-/// 错误处理辅助函数
-pub fn handle_error<E: std::error::Error>(error: E) -> ! {
-    eprintln!("错误: {}", error);
-    std::process::exit(1);
-}
-
 /// 解析卦序字符串
 pub fn parse_order(order_str: &str) -> HexagramOrder {
     match order_str.to_lowercase().as_str() {
@@ -121,18 +107,6 @@ pub fn parse_order(order_str: &str) -> HexagramOrder {
         _ => {
             eprintln!("警告: 未知的卦序 '{}', 使用默认的文王卦序", order_str);
             HexagramOrder::KingWen
-        }
-    }
-}
-
-/// 解析填充样式字符串
-pub fn parse_padding(padding_str: &str) -> PaddingStyle {
-    match padding_str.to_lowercase().as_str() {
-        "standard" | "std" => PaddingStyle::Standard,
-        "four" | "fourimages" | "four-images" | "4images" => PaddingStyle::FourImages,
-        _ => {
-            eprintln!("警告: 未知的填充样式 '{}', 使用默认的四象填充", padding_str);
-            PaddingStyle::FourImages
         }
     }
 }
@@ -147,13 +121,5 @@ mod tests {
         assert!(matches!(parse_order("binary"), HexagramOrder::Binary));
         assert!(matches!(parse_order("kw"), HexagramOrder::KingWen));
         assert!(matches!(parse_order("bin"), HexagramOrder::Binary));
-    }
-
-    #[test]
-    fn test_parse_padding() {
-        assert!(matches!(parse_padding("standard"), PaddingStyle::Standard));
-        assert!(matches!(parse_padding("four"), PaddingStyle::FourImages));
-        assert!(matches!(parse_padding("std"), PaddingStyle::Standard));
-        assert!(matches!(parse_padding("4images"), PaddingStyle::FourImages));
     }
 }

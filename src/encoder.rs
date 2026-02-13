@@ -1,28 +1,35 @@
 use crate::order::HexagramOrder;
-use crate::padding::PaddingStyle;
+use crate::padding;
 
 /// 易经Base64编码器
-#[derive(Default)]
+#[derive(Debug, Clone)]
 pub struct IchingEncoder {
     order: HexagramOrder,
-    padding: PaddingStyle,
 }
 
 impl IchingEncoder {
-    /// 创建新的编码器
+    /// 创建新的编码器（默认：文王卦序）
     pub fn new() -> Self {
-        Self::default()
+        Self::king_wen()
+    }
+
+    /// 文王卦序编码器
+    pub fn king_wen() -> Self {
+        IchingEncoder {
+            order: HexagramOrder::KingWen,
+        }
+    }
+
+    /// 二进制顺序编码器
+    pub fn binary() -> Self {
+        IchingEncoder {
+            order: HexagramOrder::Binary,
+        }
     }
 
     /// 设置卦序
     pub fn with_order(mut self, order: HexagramOrder) -> Self {
         self.order = order;
-        self
-    }
-
-    /// 设置填充样式
-    pub fn with_padding(mut self, padding: PaddingStyle) -> Self {
-        self.padding = padding;
         self
     }
 
@@ -64,10 +71,10 @@ impl IchingEncoder {
                 }
             }
 
-            // 添加填充
+            // 添加四象填充
             let padding_count = 4 - output_count;
             for i in 0..padding_count {
-                result.push(self.padding.four_images_pad(i));
+                result.push(padding::FOUR_IMAGES_PAD[i]);
             }
         }
 
@@ -75,16 +82,30 @@ impl IchingEncoder {
     }
 }
 
+impl Default for IchingEncoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 文王卦序编码器（四象填充）
+pub const KING_WEN: IchingEncoder = IchingEncoder {
+    order: HexagramOrder::KingWen,
+};
+
+/// 二进制顺序编码器（四象填充）
+pub const BINARY: IchingEncoder = IchingEncoder {
+    order: HexagramOrder::Binary,
+};
+
 /// 便捷函数：使用默认配置编码
 pub fn encode(data: &[u8]) -> String {
-    IchingEncoder::new().encode(data)
+    KING_WEN.encode(data)
 }
 
 /// 便捷函数：使用指定卦序编码
 pub fn encode_with_order(data: &[u8], order: &HexagramOrder) -> String {
-    IchingEncoder::new()
-        .with_order(order.clone())
-        .encode(data)
+    IchingEncoder::new().with_order(order.clone()).encode(data)
 }
 
 #[cfg(test)]
@@ -129,19 +150,14 @@ mod tests {
     }
 
     #[test]
-    fn test_encode_with_padding_styles() {
+    fn test_encode_with_four_images_padding() {
         let data = b"A";
 
-        let encoder_std = IchingEncoder::new().with_padding(PaddingStyle::Standard);
-        let result_std = encoder_std.encode(data);
-        // Standard padding uses '='
-        assert!(result_std.ends_with("=="));
-
-        let encoder_four = IchingEncoder::new().with_padding(PaddingStyle::FourImages);
-        let result_four = encoder_four.encode(data);
+        let encoder = IchingEncoder::new();
+        let result = encoder.encode(data);
         // FourImages padding uses ⚌⚍⚎⚏
-        let last_two: String = result_four.chars().rev().take(2).collect();
+        let last_two: String = result.chars().rev().take(2).collect();
         let last_two_rev: String = last_two.chars().rev().collect();
-        assert!(last_two_rev == "⚌⚍" || last_two_rev == "⚌\u{268D}");
+        assert!(last_two_rev == "⚌⚍");
     }
 }

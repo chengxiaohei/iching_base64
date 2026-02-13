@@ -1,7 +1,7 @@
 mod common;
 
 use clap::Parser;
-use common::{Config, read_input, write_output, write_text_output, parse_order, parse_padding};
+use common::{Config, read_input, write_output, write_text_output, parse_order};
 use iching_base64::{IchingEncoder, IchingDecoder, HexagramOrder, DecodeError};
 use std::path::PathBuf;
 
@@ -15,7 +15,9 @@ use std::path::PathBuf;
 #[command(about = "易经Base64编解码工具", long_about = "使用易经64卦符号进行base64风格的编码和解码。\
 卦象范围：䷀-䷿ (U+4DC0-U+4DFF)
 
-必须指定 -e (编码) 或 -d (解码) 选项之一。")]
+必须指定 -e (编码) 或 -d (解码) 选项之一。
+
+填充固定使用四象（⚌⚍⚎⚏）。")]
 struct Args {
     /// 执行编码操作
     #[arg(short, long, conflicts_with = "decode")]
@@ -41,10 +43,6 @@ struct Args {
     #[arg(long, value_name = "ORDER", default_value = "kingwen")]
     order: String,
 
-    /// 填充样式: standard(标准=), four(四象⚌⚍⚎⚏)
-    #[arg(long, value_name = "STYLE", default_value = "four")]
-    padding: String,
-
     /// 安静模式，不输出编码/解码信息
     #[arg(short, long)]
     quiet: bool,
@@ -61,9 +59,7 @@ fn run_encode(config: &Config, quiet: bool) {
         return;
     }
 
-    let encoder = IchingEncoder::new()
-        .with_order(config.order.clone())
-        .with_padding(config.padding);
+    let encoder = IchingEncoder::new().with_order(config.order.clone());
 
     let encoded = encoder.encode(&input_data);
 
@@ -73,6 +69,7 @@ fn run_encode(config: &Config, quiet: bool) {
         eprintln!("\n[编码信息]");
         eprintln!("  原始字节: {}", input_data.len());
         eprintln!("  编码字符: {}", encoded.chars().count());
+        eprintln!("  填充: 四象 (⚌⚍⚎⚏)");
         eprintln!("  卦序: {}", match config.order {
             HexagramOrder::KingWen => "文王卦序",
             HexagramOrder::Binary => "二进制顺序",
@@ -94,15 +91,13 @@ fn run_decode(config: &Config, quiet: bool) {
 
     let input_str = String::from_utf8_lossy(&input_data);
 
-    let decoder = IchingDecoder::new()
-        .with_order(config.order.clone())
-        .with_padding(config.padding);
+    let decoder = IchingDecoder::new().with_order(config.order.clone());
 
     let decoded = decoder.decode(&input_str).unwrap_or_else(|e| {
         match e {
             DecodeError::InvalidHexagram { pos, char } => {
                 eprintln!("解码错误: 位置 {} 处有无效字符 '{}'", pos, char);
-                eprintln!("提示: 请确保输入只包含易经卦象字符（䷀-䷿）和填充字符");
+                eprintln!("提示: 请确保输入只包含易经卦象字符（䷀-䷿）和四象填充字符（⚌⚍⚎⚏）");
                 std::process::exit(1);
             }
             DecodeError::InvalidLength => {
@@ -123,6 +118,7 @@ fn run_decode(config: &Config, quiet: bool) {
         eprintln!("\n[解码信息]");
         eprintln!("  编码字符: {}", input_str.chars().count());
         eprintln!("  解码字节: {}", decoded.len());
+        eprintln!("  填充: 四象 (⚌⚍⚎⚏)");
         eprintln!("  卦序: {}", match config.order {
             HexagramOrder::KingWen => "文王卦序",
             HexagramOrder::Binary => "二进制顺序",
@@ -153,8 +149,7 @@ fn main() {
         .with_input(args.input)
         .with_text(args.text)
         .with_output(args.output)
-        .with_order(parse_order(&args.order))
-        .with_padding(parse_padding(&args.padding));
+        .with_order(parse_order(&args.order));
 
     // 根据选项决定执行编码还是解码
     if args.decode {

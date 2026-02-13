@@ -5,19 +5,24 @@
 //! ## 示例
 //!
 //! ```
-//! use iching_base64::{encode, decode};
+//! use iching_base64::{encode, decode, KING_WEN, BINARY};
 //!
+//! // 使用默认（文王卦序）
 //! let original = b"Hello, World!";
 //! let encoded = encode(original);
 //! let decoded = decode(&encoded).unwrap();
 //! assert_eq!(original, decoded.as_slice());
+//!
+//! // 使用预定义编码器
+//! let encoded = KING_WEN.encode(original);
+//! let encoded = BINARY.encode(original);
 //! ```
 //!
 //! ## 特性
 //!
 //! - 使用64卦Unicode字符（U+4DC0 到 U+4DFF）
 //! - 支持文王卦序、二进制顺序和自定义顺序
-//! - 支持标准填充和四象填充（⚌⚍⚎⚏）
+//! - 使用四象填充（⚌⚍⚎⚏）
 
 pub mod hexagrams;
 pub mod error;
@@ -27,12 +32,12 @@ pub mod encoder;
 pub mod decoder;
 
 // 公共API导出
-pub use error::{DecodeError};
-pub use padding::{PaddingStyle};
-pub use order::{HexagramOrder};
-pub use encoder::{IchingEncoder, encode, encode_with_order};
+pub use error::DecodeError;
+pub use order::HexagramOrder;
+pub use encoder::{IchingEncoder, encode, encode_with_order, KING_WEN, BINARY};
 pub use decoder::{IchingDecoder, decode, decode_with_order};
 pub use hexagrams::{Hexagram, HEXAGRAMS, PAD_1, PAD_2, PAD_3, PAD_4};
+pub use padding::{FOUR_IMAGES_PAD, is_four_images_padding};
 
 #[cfg(test)]
 mod integration_tests {
@@ -115,7 +120,6 @@ mod integration_tests {
 
     #[test]
     fn test_with_custom_order() {
-        // Build a full custom charset (just reversed binary order for test)
         let mut custom = Vec::new();
         for i in (0..64).rev() {
             custom.push(char::from_u32(0x4DC0 + i).unwrap());
@@ -132,12 +136,10 @@ mod integration_tests {
         let data = b"Builder pattern test";
 
         let encoder = IchingEncoder::new()
-            .with_order(HexagramOrder::Binary)
-            .with_padding(PaddingStyle::FourImages);
+            .with_order(HexagramOrder::Binary);
 
         let decoder = IchingDecoder::new()
-            .with_order(HexagramOrder::Binary)
-            .with_padding(PaddingStyle::FourImages);
+            .with_order(HexagramOrder::Binary);
 
         let encoded = encoder.encode(data);
         let decoded = decoder.decode(&encoded).unwrap();
@@ -159,10 +161,10 @@ mod integration_tests {
 
     #[test]
     fn test_hexagram_constants() {
-        assert_eq!(PAD_1, '\u{268C}'); // ⚌
-        assert_eq!(PAD_2, '\u{268D}'); // ⚍
-        assert_eq!(PAD_3, '\u{268E}'); // ⚎
-        assert_eq!(PAD_4, '\u{268F}'); // ⚏
+        assert_eq!(PAD_1, '\u{268C}');
+        assert_eq!(PAD_2, '\u{268D}');
+        assert_eq!(PAD_3, '\u{268E}');
+        assert_eq!(PAD_4, '\u{268F}');
     }
 
     #[test]
@@ -176,9 +178,8 @@ mod integration_tests {
 
     #[test]
     fn test_encoding_output_format() {
-        let data = b"ABC"; // 3字节 -> 4字符，无填充
+        let data = b"ABC";
         let encoded = encode(data);
-        // 编码结果应该只包含卦象字符和可能的填充字符
         for c in encoded.chars() {
             assert!(
                 (c >= '\u{4DC0}' && c <= '\u{4DFF}') ||
@@ -197,24 +198,13 @@ mod integration_tests {
     }
 
     #[test]
-    fn test_padding_styles() {
-        let data = b"A"; // 1字节 -> 2字符 + 2填充
+    fn test_predefined_encoders() {
+        let data = b"test";
 
-        let encoded_std = IchingEncoder::new()
-            .with_padding(PaddingStyle::Standard)
-            .encode(data);
+        let king_wen_encoded = KING_WEN.encode(data);
+        let binary_encoded = BINARY.encode(data);
 
-        let encoded_four = IchingEncoder::new()
-            .with_padding(PaddingStyle::FourImages)
-            .encode(data);
-
-        // 两者应该能正确解码
-        let decoder_std = IchingDecoder::new()
-            .with_padding(PaddingStyle::Standard);
-        let decoder_four = IchingDecoder::new()
-            .with_padding(PaddingStyle::FourImages);
-
-        assert_eq!(decoder_std.decode(&encoded_std).unwrap(), data.to_vec());
-        assert_eq!(decoder_four.decode(&encoded_four).unwrap(), data.to_vec());
+        assert!(king_wen_encoded.chars().count() > 0);
+        assert!(binary_encoded.chars().count() > 0);
     }
 }

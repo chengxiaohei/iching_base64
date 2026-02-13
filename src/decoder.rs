@@ -1,29 +1,36 @@
 use crate::error::DecodeError;
 use crate::order::HexagramOrder;
-use crate::padding::PaddingStyle;
+use crate::padding;
 
 /// 易经Base64解码器
-#[derive(Default)]
+#[derive(Debug, Clone)]
 pub struct IchingDecoder {
     order: HexagramOrder,
-    padding: PaddingStyle,
 }
 
 impl IchingDecoder {
-    /// 创建新的解码器
+    /// 创建新的解码器（默认：文王卦序）
     pub fn new() -> Self {
-        Self::default()
+        Self::king_wen()
+    }
+
+    /// 文王卦序解码器
+    pub fn king_wen() -> Self {
+        IchingDecoder {
+            order: HexagramOrder::KingWen,
+        }
+    }
+
+    /// 二进制顺序解码器
+    pub fn binary() -> Self {
+        IchingDecoder {
+            order: HexagramOrder::Binary,
+        }
     }
 
     /// 设置卦序
     pub fn with_order(mut self, order: HexagramOrder) -> Self {
         self.order = order;
-        self
-    }
-
-    /// 设置填充样式
-    pub fn with_padding(mut self, padding: PaddingStyle) -> Self {
-        self.padding = padding;
         self
     }
 
@@ -47,7 +54,8 @@ impl IchingDecoder {
             let mut valid_count = 0;
 
             for (i, &c) in chunk.iter().enumerate() {
-                if self.padding.is_padding(c) {
+                // 检查是否为四象填充字符
+                if padding::is_four_images_padding(c) {
                     // 遇到填充字符，后面的字符也应该是填充
                     break;
                 }
@@ -101,16 +109,30 @@ impl IchingDecoder {
     }
 }
 
+impl Default for IchingDecoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 文王卦序解码器（四象填充）
+pub const KING_WEN: IchingDecoder = IchingDecoder {
+    order: HexagramOrder::KingWen,
+};
+
+/// 二进制顺序解码器（四象填充）
+pub const BINARY: IchingDecoder = IchingDecoder {
+    order: HexagramOrder::Binary,
+};
+
 /// 便捷函数：使用默认配置解码
 pub fn decode(input: &str) -> Result<Vec<u8>, DecodeError> {
-    IchingDecoder::new().decode(input)
+    KING_WEN.decode(input)
 }
 
 /// 便捷函数：使用指定卦序解码
 pub fn decode_with_order(input: &str, order: &HexagramOrder) -> Result<Vec<u8>, DecodeError> {
-    IchingDecoder::new()
-        .with_order(order.clone())
-        .decode(input)
+    IchingDecoder::new().with_order(order.clone()).decode(input)
 }
 
 #[cfg(test)]

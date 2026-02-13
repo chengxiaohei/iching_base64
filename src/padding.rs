@@ -1,43 +1,23 @@
-// 填充字符样式
+// 四象填充字符（易经中的四种象：太阳、少阴、少阳、太阴）
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum PaddingStyle {
-    Standard,   // 使用 '='
-    #[default]
-    FourImages, // 使用 ⚌⚍⚎⚏
-}
+/// 太阳/老阳
+pub const PAD_1: char = '\u{268C}'; // ⚌
 
-impl PaddingStyle {
-    /// 获取单个填充字符
-    pub fn pad_char(&self) -> char {
-        match self {
-            PaddingStyle::Standard => '=',
-            PaddingStyle::FourImages => '=',
-        }
-    }
+/// 少阴
+pub const PAD_2: char = '\u{268D}'; // ⚍
 
-    /// 获取四象填充字符
-    pub fn four_images_pad(&self, index: usize) -> char {
-        match self {
-            PaddingStyle::Standard => '=',
-            PaddingStyle::FourImages => match index % 4 {
-                0 => crate::hexagrams::PAD_1, // ⚌
-                1 => crate::hexagrams::PAD_2, // ⸍
-                2 => crate::hexagrams::PAD_3, // ⸎
-                _ => crate::hexagrams::PAD_4, // ⸏
-            },
-        }
-    }
+/// 少阳
+pub const PAD_3: char = '\u{268E}'; // ⚎
 
-    /// 检查字符是否为填充字符
-    pub fn is_padding(&self, c: char) -> bool {
-        match self {
-            PaddingStyle::Standard => c == '=',
-            PaddingStyle::FourImages => {
-                c == '=' || crate::hexagrams::is_padding_char(c)
-            }
-        }
-    }
+/// 太阴/老阴
+pub const PAD_4: char = '\u{268F}'; // ⚏
+
+/// 四象填充字符数组（按顺序使用）
+pub const FOUR_IMAGES_PAD: [char; 4] = [PAD_1, PAD_2, PAD_3, PAD_4];
+
+/// 检查字符是否为四象填充字符
+pub const fn is_four_images_padding(c: char) -> bool {
+    matches!(c, PAD_1 | PAD_2 | PAD_3 | PAD_4)
 }
 
 #[cfg(test)]
@@ -45,29 +25,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_pad_char() {
-        assert_eq!(PaddingStyle::Standard.pad_char(), '=');
-        assert_eq!(PaddingStyle::FourImages.pad_char(), '=');
+    fn test_padding_constants() {
+        assert_eq!(PAD_1, '\u{268C}');
+        assert_eq!(PAD_2, '\u{268D}');
+        assert_eq!(PAD_3, '\u{268E}');
+        assert_eq!(PAD_4, '\u{268F}');
     }
 
     #[test]
     fn test_four_images_pad() {
-        assert_eq!(PaddingStyle::FourImages.four_images_pad(0), '\u{268C}'); // ⚌
-        assert_eq!(PaddingStyle::FourImages.four_images_pad(1), '\u{268D}'); // ⚍
-        assert_eq!(PaddingStyle::FourImages.four_images_pad(2), '\u{268E}'); // ⚎
-        assert_eq!(PaddingStyle::FourImages.four_images_pad(3), '\u{268F}'); // ⚏
-        assert_eq!(PaddingStyle::FourImages.four_images_pad(4), '\u{268C}'); // 循环
+        assert_eq!(FOUR_IMAGES_PAD[0], '⚌');
+        assert_eq!(FOUR_IMAGES_PAD[1], '⚍');
+        assert_eq!(FOUR_IMAGES_PAD[2], '⚎');
+        assert_eq!(FOUR_IMAGES_PAD[3], '⚏');
     }
 
     #[test]
-    fn test_is_padding() {
-        assert!(PaddingStyle::Standard.is_padding('='));
-        assert!(!PaddingStyle::Standard.is_padding('\u{268C}'));
-
-        assert!(PaddingStyle::FourImages.is_padding('='));
-        assert!(PaddingStyle::FourImages.is_padding('\u{268C}')); // ⚌
-        assert!(PaddingStyle::FourImages.is_padding('\u{268D}')); // ⚍
-        assert!(PaddingStyle::FourImages.is_padding('\u{268E}')); // ⚎
-        assert!(PaddingStyle::FourImages.is_padding('\u{268F}')); // ⚏
+    fn test_is_four_images_padding() {
+        assert!(is_four_images_padding(PAD_1));
+        assert!(is_four_images_padding(PAD_2));
+        assert!(is_four_images_padding(PAD_3));
+        assert!(is_four_images_padding(PAD_4));
+        assert!(!is_four_images_padding('䷀'));
+        assert!(!is_four_images_padding('='));
     }
 }
